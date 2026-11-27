@@ -69,6 +69,7 @@ import com.example.ui.theme.ObsidianCardElevated
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.viewmodel.JarvisDashboardData
 import com.example.ui.viewmodel.JarvisViewModel
+import java.util.Locale
 
 @Composable
 fun SystemScreen(
@@ -160,14 +161,14 @@ fun SystemScreen(
                         )
                     }
 
-                    Text("Voice Pitch (${String.format("%.2f", localPrefs.voicePitch)})", style = MaterialTheme.typography.labelMedium)
+                    Text("Voice Pitch (${String.format(Locale.US, "%.2f", localPrefs.voicePitch)})", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = localPrefs.voicePitch,
                         onValueChange = { viewModel.updateVoicePitch(it) },
                         valueRange = 0.7f..1.4f
                     )
 
-                    Text("Speech Rate (${String.format("%.2f", localPrefs.voiceRate)})", style = MaterialTheme.typography.labelMedium)
+                    Text("Speech Rate (${String.format(Locale.US, "%.2f", localPrefs.voiceRate)})", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = localPrefs.voiceRate,
                         onValueChange = { viewModel.updateVoiceRate(it) },

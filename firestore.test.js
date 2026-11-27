@@ -183,6 +183,14 @@ test("ChatMessage, MemoryItem, CorpTask, CorpReport, ApprovalRequest Kotlin-alig
     })
   );
 
+  await assertSucceeds(
+    taskRef.update({
+      title: "Q4 Financial & Market Analysis (Edited)",
+      priority: "HIGH",
+      updatedAt: new Date(Date.now() - 800),
+    })
+  );
+
   // Task Manager allows reopening a COMPLETED task back to PENDING
   await assertSucceeds(
     taskRef.update({

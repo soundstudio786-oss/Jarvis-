@@ -1,6 +1,11 @@
 package com.example.data.ai
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.example.domain.model.ModelCatalog
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
@@ -42,7 +47,8 @@ data class LiveTranscriptLine(
 )
 
 @OptIn(PublicPreviewAPI::class)
-class LiveVoiceController {
+class LiveVoiceController(context: Context) {
+    private val appContext = context.applicationContext
 
     private val _connectionState = MutableStateFlow(LiveConnectionState.DISCONNECTED)
     val connectionState: StateFlow<LiveConnectionState> = _connectionState.asStateFlow()
@@ -56,10 +62,18 @@ class LiveVoiceController {
     private var activeSession: LiveSession? = null
     private var sessionJob: Job? = null
 
+    @SuppressLint("MissingPermission")
     fun startLiveSession(scope: CoroutineScope, languageDirective: String) {
         if (_connectionState.value == LiveConnectionState.CONNECTING ||
             _connectionState.value == LiveConnectionState.CONNECTED_CONVERSING
         ) {
+            return
+        }
+        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            _connectionState.value = LiveConnectionState.ERROR
+            _errorMessage.value = "Microphone permission is required for Gemini Live voice. Tap the Live button or Mic icon to grant access."
             return
         }
         _errorMessage.value = null
@@ -103,12 +117,21 @@ class LiveVoiceController {
                 _connectionState.value = LiveConnectionState.CONNECTED_CONVERSING
                 appendTranscript("JARVIS", "Live audio link established with ${ModelCatalog.MODEL_LIVE} (Aoede voice).")
 
+                if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    throw SecurityException("RECORD_AUDIO permission revoked.")
+                }
                 session.startAudioConversation(
                     functionCallHandler = null,
                     transcriptHandler = ::handleTranscription
                 )
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: SecurityException) {
+                Log.e(TAG, "Missing microphone permission for Live API", e)
+                _connectionState.value = LiveConnectionState.ERROR
+                _errorMessage.value = "Microphone permission is required for Live Voice."
             } catch (e: Exception) {
                 Log.e(TAG, "Live API conversation failed", e)
                 _connectionState.value = LiveConnectionState.ERROR

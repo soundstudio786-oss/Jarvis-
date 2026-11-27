@@ -189,7 +189,7 @@ service cloud.firestore {
                            (existing().status in ['PENDING', 'RUNNING', 'WAITING_APPROVAL'] &&
                             incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'department', 'status', 'modelUsed', 'resultSummary', 'logs', 'updatedAt'])) ||
                            (existing().status in ['COMPLETED', 'FAILED', 'CANCELLED'] &&
-                            incoming().status in ['PENDING', 'RUNNING'] &&
+                            (incoming().status in ['PENDING', 'RUNNING'] || incoming().status == existing().status) &&
                             incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'department', 'status', 'modelUsed', 'logs', 'updatedAt']))
                          );
 

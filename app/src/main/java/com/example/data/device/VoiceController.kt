@@ -3,6 +3,8 @@ package com.example.data.device
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -52,6 +54,8 @@ class VoiceController(context: Context) {
 
     private var onCommandRecognized: ((String) -> Unit)? = null
     private var wakeWordActive = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingRestartRunnable: Runnable? = null
 
     init {
         initTts()
@@ -215,6 +219,12 @@ class VoiceController(context: Context) {
                     override fun onEndOfSpeech() = Unit
 
                     override fun onError(error: Int) {
+                        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            wakeWordActive = false
+                            _listeningState.value = VoiceListeningState.IDLE
+                            _voiceError.value = "Microphone permission is required for voice recognition."
+                            return
+                        }
                         val shouldRestartWake = isWakeMode && wakeWordActive
                         if (!shouldRestartWake) {
                             _listeningState.value = VoiceListeningState.IDLE
@@ -222,7 +232,7 @@ class VoiceController(context: Context) {
                                 _voiceError.value = "Voice recognition error (code $error)."
                             }
                         } else {
-                            startRecognizerInternal(languageMode, isWakeMode = true)
+                            scheduleWakeRestart(languageMode)
                         }
                     }
 
@@ -245,7 +255,7 @@ class VoiceController(context: Context) {
                                 }
                             }
                             if (wakeWordActive) {
-                                startRecognizerInternal(languageMode, isWakeMode = true)
+                                scheduleWakeRestart(languageMode)
                             } else {
                                 _listeningState.value = VoiceListeningState.IDLE
                             }
@@ -289,8 +299,21 @@ class VoiceController(context: Context) {
         }
     }
 
+    private fun scheduleWakeRestart(languageMode: LanguageMode) {
+        pendingRestartRunnable?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (wakeWordActive) {
+                startRecognizerInternal(languageMode, isWakeMode = true)
+            }
+        }
+        pendingRestartRunnable = runnable
+        mainHandler.postDelayed(runnable, 450L)
+    }
+
     fun stopListening() {
         wakeWordActive = false
+        pendingRestartRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingRestartRunnable = null
         try {
             speechRecognizer?.stopListening()
             speechRecognizer?.destroy()

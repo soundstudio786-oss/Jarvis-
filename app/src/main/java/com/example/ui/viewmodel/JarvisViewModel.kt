@@ -381,6 +381,7 @@ class JarvisViewModel(
             return
         }
 
+        val activeDept = _navState.value.activeDepartment
         activeCooJob?.cancel()
         activeCooJob = viewModelScope.launch {
             _transient.update {
@@ -391,7 +392,8 @@ class JarvisViewModel(
                     userId = currentUserId,
                     role = ChatRole.USER.name,
                     text = "[COO Objective] $cleanObjective",
-                    modelUsed = ModelCatalog.MODEL_THINKING
+                    modelUsed = ModelCatalog.MODEL_THINKING,
+                    department = activeDept.name
                 )
             )
             try {
@@ -513,6 +515,7 @@ class JarvisViewModel(
                         role = ChatRole.JARVIS.name,
                         text = finalReport,
                         modelUsed = ModelCatalog.MODEL_THINKING,
+                        department = activeDept.name,
                         employeeName = "AI COO"
                     )
                 )
@@ -967,6 +970,10 @@ class JarvisViewModel(
     }
 
     fun processVoiceCommand(spokenText: String) {
+        if (_transient.value.attachedMedia != null) {
+            sendCommand(spokenText)
+            return
+        }
         val intent = VoiceCommandInterpreter.interpret(spokenText)
         when (intent) {
             is VoiceCommandIntent.EmergencyStop -> {
@@ -1342,7 +1349,7 @@ class JarvisViewModel(
                     localPrefsRepo = LocalPrefsRepository(app),
                     aiEngine = GeminiAiEngine(),
                     voiceController = VoiceController(app),
-                    liveVoiceController = LiveVoiceController(),
+                    liveVoiceController = LiveVoiceController(app),
                     deviceController = AndroidDeviceController(app)
                 )
             }

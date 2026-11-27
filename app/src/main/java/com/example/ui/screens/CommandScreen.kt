@@ -264,7 +264,7 @@ fun CommandScreen(
                     }
                 }
 
-                items(visibleMessages, key = { it.id.ifBlank { "${it.role}_${it.text.hashCode()}" } }) { msg ->
+                items(visibleMessages, key = { it.id.ifBlank { "${it.role}_${System.identityHashCode(it)}" } }) { msg ->
                     ChatMessageBubble(
                         message = msg,
                         isSpeaking = isSpeaking,
