@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.languageMode in ['AUTO', 'ENGLISH', 'URDU', 'ROMAN_URDU'] &&
+             data.autoSpeak is bool &&
+             data.autoRouting is bool &&
+             data.preferredModel is string && data.preferredModel.size() >= 1 && data.preferredModel.size() <= 100 &&
+             data.emergencyStopped is bool &&
+             data.monthlyTokenBudget is int && data.monthlyTokenBudget >= 1000 && data.monthlyTokenBudget <= 100000000 &&
+             data.tokensUsed is int && data.tokensUsed >= 0 && data.tokensUsed <= 100000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId &&
+             data.role in ['USER', 'JARVIS', 'SYSTEM'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 20000 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 100 &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             (!('thoughtSummary' in data) || (data.thoughtSummary is string && data.thoughtSummary.size() <= 10000)) &&
+             (!('sources' in data) || isValidStringList(data.sources, 20)) &&
+             (!('employeeName' in data) || (data.employeeName is string && data.employeeName.size() <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.userId == userId &&
+             data.category in ['PREFERENCE', 'PROJECT', 'DECISION', 'FACT'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCorpTask(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 4000 &&
+             data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 80 &&
+             data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 100 &&
+             data.status in ['PENDING', 'RUNNING', 'WAITING_APPROVAL', 'COMPLETED', 'FAILED', 'CANCELLED'] &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             (!('resultSummary' in data) || (data.resultSummary is string && data.resultSummary.size() <= 15000)) &&
+             isValidStringList(data.logs, 30) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCorpReport(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.category in ['RESEARCH', 'BUSINESS', 'DEVELOPMENT', 'MEDIA', 'EXECUTIVE'] &&
+             data.authorEmployee is string && data.authorEmployee.size() >= 1 && data.authorEmployee.size() <= 100 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 100 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 20000 &&
+             isValidStringList(data.sources, 20) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApprovalRequest(data, userId) {
+      return data.userId == userId &&
+             data.actionType in ['SEND_MESSAGE', 'CREATE_CALENDAR', 'SET_ALARM', 'OPEN_APP'] &&
+             data.recipient is string && data.recipient.size() <= 200 &&
+             data.payloadText is string && data.payloadText.size() >= 1 && data.payloadText.size() <= 2000 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'EXECUTED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'languageMode', 'autoSpeak', 'autoRouting', 'preferredModel', 'emergencyStopped', 'monthlyTokenBudget', 'tokensUsed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'languageMode', 'autoSpeak', 'autoRouting', 'preferredModel', 'emergencyStopped', 'monthlyTokenBudget', 'tokensUsed', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'languageMode', 'autoSpeak', 'autoRouting', 'preferredModel', 'emergencyStopped', 'monthlyTokenBudget', 'tokensUsed', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'modelUsed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'modelUsed', 'department', 'thoughtSummary', 'sources', 'employeeName', 'createdAt', 'updatedAt']) &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidChatMessage(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'thoughtSummary', 'sources', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'title', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'title', 'content', 'department', 'createdAt', 'updatedAt']) &&
+                         isValidMemoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMemoryItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'content', 'department', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'description', 'employeeId', 'employeeName', 'department', 'modelUsed', 'status', 'priority', 'logs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'employeeId', 'employeeName', 'department', 'modelUsed', 'status', 'priority', 'resultSummary', 'logs', 'createdAt', 'updatedAt']) &&
+                         isValidCorpTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCorpTask(incoming(), userId) &&
+                         (
+                           (existing().status in ['PENDING', 'RUNNING', 'WAITING_APPROVAL'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'department', 'status', 'modelUsed', 'resultSummary', 'logs', 'updatedAt'])) ||
+                           (existing().status in ['COMPLETED', 'FAILED', 'CANCELLED'] &&
+                            incoming().status in ['PENDING', 'RUNNING'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'department', 'status', 'modelUsed', 'logs', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'authorEmployee', 'modelUsed', 'summary', 'sources', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'authorEmployee', 'modelUsed', 'summary', 'sources', 'createdAt', 'updatedAt']) &&
+                         isValidCorpReport(incoming(), userId);
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /approvals/{approvalId} {
+        allow get: if isOwner(userId) && isValidId(approvalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(approvalId) &&
+                         incoming().keys().hasAll(['userId', 'actionType', 'recipient', 'payloadText', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'actionType', 'recipient', 'payloadText', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().status == 'PENDING' &&
+                         isValidApprovalRequest(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(approvalId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status in ['PENDING', 'APPROVED'] &&
+                         isValidApprovalRequest(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['recipient', 'payloadText', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(approvalId);
+      }
+    }
+  }
+}

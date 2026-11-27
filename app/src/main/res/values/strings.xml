@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="jarvis_subtitle">Multi-Model Personal AI &amp; AI Corporation</string>
+    <string name="sign_in_google_cta">Sign in with Google</string>
+    <string name="sign_in_subtitle">Authenticate with Google to unlock your encrypted JARVIS memory, AI Corporation workspace, and Firebase AI Logic models.</string>
+    <string name="nav_command">Command</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_corp">AI Corp</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_models">Models</string>
+    <string name="nav_system">System</string>
+    <string name="emergency_stop_label">STOP ALL</string>
+    <string name="emergency_resume_label">RESUME</string>
+    <string name="greeting_morning">Good morning, Boss.</string>
+    <string name="greeting_afternoon">Good afternoon, Boss.</string>
+    <string name="greeting_evening">Good evening, Boss.</string>
+    <string name="greeting_ready_subtitle">JARVIS is online. Speak or type a command below.</string>
+    <string name="orb_tap_hint">Tap the core orb for voice input or use Live Audio</string>
+    <string name="voice_mic_placeholder_cd">Tap to speak a voice command</string>
+    <string name="send_command_cd">Send command to JARVIS</string>
+    <string name="status_online">JARVIS ONLINE</string>
+    <string name="status_stopped">EMERGENCY STOP ACTIVE</string>
+    <string name="command_input_hint">Command JARVIS in English, Urdu, or Roman Urdu...</string>
+    <string name="coo_objective_hint">Enter an objective for the AI COO to plan &amp; delegate...</string>
+    <string name="mic_permission_rationale">Microphone access is needed for voice commands and real-time Live API conversations.</string>
+    <string name="wake_word_limitation">Android restricts continuous background microphone listening when the app is closed. Foreground "Hey JARVIS" detection listens only while Command Center is open and active.</string>
+</resources>

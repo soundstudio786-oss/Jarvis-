@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS",
+  "description": "Multi-Model Personal AI & AI Corporation Assistant with voice, task orchestration, and department management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

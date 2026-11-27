@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences, model routing settings, and token usage budget for JARVIS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name of Boss." },
+        "languageMode": { "type": "string", "enum": ["AUTO", "ENGLISH", "URDU", "ROMAN_URDU"] },
+        "autoSpeak": { "type": "boolean" },
+        "autoRouting": { "type": "boolean" },
+        "preferredModel": { "type": "string" },
+        "emergencyStopped": { "type": "boolean" },
+        "monthlyTokenBudget": { "type": "integer" },
+        "tokensUsed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "languageMode", "autoSpeak", "autoRouting", "preferredModel", "emergencyStopped", "monthlyTokenBudget", "tokensUsed", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A conversation turn between Boss and JARVIS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "JARVIS", "SYSTEM"] },
+        "text": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "department": { "type": "string" },
+        "thoughtSummary": { "type": "string" },
+        "sources": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "modelUsed", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Structured editable memory entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PREFERENCE", "PROJECT", "DECISION", "FACT"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "department": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "content", "createdAt", "updatedAt"]
+    },
+    "CorpTask": {
+      "title": "CorpTask",
+      "description": "Delegated AI Corporation task managed by the AI COO.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "department": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "RUNNING", "WAITING_APPROVAL", "COMPLETED", "FAILED", "CANCELLED"] },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "resultSummary": { "type": "string" },
+        "logs": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "employeeId", "employeeName", "department", "modelUsed", "status", "priority", "logs", "createdAt", "updatedAt"]
+    },
+    "CorpReport": {
+      "title": "CorpReport",
+      "description": "Synthesized deliverable report produced by an AI employee or COO.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["RESEARCH", "BUSINESS", "DEVELOPMENT", "MEDIA", "EXECUTIVE"] },
+        "authorEmployee": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "summary": { "type": "string" },
+        "sources": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "authorEmployee", "modelUsed", "summary", "sources", "createdAt", "updatedAt"]
+    },
+    "ApprovalRequest": {
+      "title": "ApprovalRequest",
+      "description": "Pending sensitive mobile or external action requiring Boss confirmation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["SEND_MESSAGE", "CREATE_CALENDAR", "SET_ALARM", "OPEN_APP"] },
+        "recipient": { "type": "string" },
+        "payloadText": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "EXECUTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actionType", "recipient", "payloadText", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user JARVIS configuration and token budget."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-user JARVIS chat history."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Per-user searchable and editable structured memory."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CorpTask" },
+      "description": "Per-user AI COO orchestrated tasks."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CorpReport" },
+      "description": "Per-user synthesized AI Corporation reports."
+    },
+    "/users/{userId}/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalRequest" },
+      "description": "Per-user sensitive action approval queue."
+    }
+  }
+}
